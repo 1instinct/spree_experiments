@@ -30,6 +30,44 @@ RSpec.describe SpreeExperiments::SubjectResolver do
       expect(described_class.resolve(anon_id: 'anon-9', user: user)).to eq 'anon-1'
     end
 
+    context "when the anon ID is linked to another user (shared device)" do
+      before { described_class.identify!(anon_id: 'device', user: user) }
+
+      it "gives the second user a per-user key instead of the first user's" do
+        key = described_class.resolve(anon_id: 'device', user: other_user)
+        expect(key).to eq "user:#{other_user.id}"
+        expect(key).not_to match(SpreeExperiments::SubjectResolver::ANON_ID_FORMAT)
+      end
+
+      it "gives the second user their own key once they have one" do
+        described_class.identify!(anon_id: 'their-phone', user: other_user)
+        expect(described_class.resolve(anon_id: 'device', user: other_user)).to eq 'their-phone'
+      end
+
+      it 'leaves the first user and anonymous requests on the first key' do
+        expect(described_class.resolve(anon_id: 'device', user: user)).to eq 'device'
+        expect(described_class.resolve(anon_id: 'device')).to eq 'device'
+      end
+
+      it "carries the per-user key's assignments over when the second user identifies elsewhere" do
+        experiment
+        synthetic = described_class.resolve(anon_id: 'device', user: other_user)
+        before = assign(synthetic)['exp']
+        Spree::Assignment.create!(experiment: Spree::Experiment.find_by!(key: 'exp'), subject_key: 'laptop',
+                                  variant_key: before == 'control' ? 'treatment' : 'control')
+
+        expect(described_class.identify!(anon_id: 'laptop', user: other_user)).to eq synthetic
+        expect(Spree::SubjectAlias.find_by!(anon_id: 'laptop').subject_key).to eq synthetic
+        expect(Spree::Assignment.where(subject_key: 'laptop')).to be_empty
+        expect(assign(described_class.resolve(anon_id: 'laptop', user: other_user))['exp']).to eq before
+        expect(assign(described_class.resolve(anon_id: 'laptop'))['exp']).to eq before
+      end
+
+      it 'links a first anon ID normally when the per-user key holds nothing' do
+        expect(described_class.identify!(anon_id: 'laptop', user: other_user)).to eq 'laptop'
+      end
+    end
+
     it "resolves a known anon ID to its alias's key" do
       described_class.identify!(anon_id: 'anon-1', user: user)
       described_class.identify!(anon_id: 'anon-2', user: user)

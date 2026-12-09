@@ -89,6 +89,54 @@ RSpec.describe 'Experiments public API', type: :request do
       expect(Spree::SubjectAlias.where(anon_id: anon)).to be_empty
     end
 
+    context 'on a device whose anon ID belongs to another user' do
+      let(:first_user) { Spree.user_class.create! }
+
+      before do
+        SpreeExperiments::SubjectResolver.identify!(anon_id: anon, user: first_user)
+        experiment('exp')
+      end
+
+      it 'gives the second user its own stable variant and stores its events under its own key' do
+        own_key = "user:#{user.id}"
+        get '/api/v2/experiments/assignments', params: { surface: 'app' }, headers: auth
+        first = json['assignments']['exp']
+        get '/api/v2/experiments/assignments', params: { surface: 'app' }, headers: auth
+        expect(json['assignments']['exp']).to eq first
+        expect(Spree::Assignment.find_by!(subject_key: own_key).variant_key).to eq first
+        expect(Spree::Assignment.where(subject_key: anon)).to be_empty
+
+        post_events([event(name: 'exposure', experiment_key: 'exp')], auth)
+        expect(response).to have_http_status(202)
+        expect(Spree::ExperimentEvent.pluck(:subject_key)).to eq [own_key]
+      end
+
+      it 'leaves the first user on its own key' do
+        get '/api/v2/experiments/assignments', params: { surface: 'app' }, headers: auth
+        first_token = Doorkeeper::AccessToken.create!(application: application, resource_owner_id: first_user.id,
+                                                      expires_in: 3600)
+        first_auth = headers.merge('Authorization' => "Bearer #{first_token.token}")
+        get '/api/v2/experiments/assignments', params: { surface: 'app' }, headers: first_auth
+        expect(Spree::Assignment.pluck(:subject_key)).to match_array [anon, "user:#{user.id}"]
+        post_events([event], first_auth)
+        expect(Spree::ExperimentEvent.last.subject_key).to eq anon
+      end
+
+      it 'keeps the second user on its variant after it identifies from another device' do
+        get '/api/v2/experiments/assignments', params: { surface: 'app' }, headers: auth
+        first = json['assignments']['exp']
+        other_device = auth.merge('X-Experiments-Anon-Id' => 'other-device')
+        post '/api/v2/experiments/identify', headers: other_device
+        expect(response).to have_http_status(204)
+        expect(Spree::SubjectAlias.find_by!(anon_id: 'other-device').subject_key).to eq "user:#{user.id}"
+        get '/api/v2/experiments/assignments', params: { surface: 'app' }, headers: other_device
+        expect(json['assignments']['exp']).to eq first
+        get '/api/v2/experiments/assignments', params: { surface: 'app' },
+                                               headers: { 'X-Experiments-Anon-Id' => 'other-device' }
+        expect(json['assignments']['exp']).to eq first
+      end
+    end
+
     it 'treats invalid and expired tokens as anonymous' do
       exp = experiment('exp')
       [bad_auth, expired_auth].each do |hdrs|
