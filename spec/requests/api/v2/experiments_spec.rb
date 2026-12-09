@@ -47,6 +47,28 @@ RSpec.describe 'Experiments public API', type: :request do
         expect(response).to have_http_status(400)
       end.not_to(change { [Spree::Assignment.count, Spree::ExperimentEvent.count, Spree::SubjectAlias.count] })
     end
+
+    ['a' * 65, 'has space', 'user:1', 'émoji', 'semi;colon'].each do |bad|
+      it "returns 400 and creates nothing for #{bad[0, 12].inspect}" do
+        experiment('exp')
+        bad_headers = { 'X-Experiments-Anon-Id' => bad }
+        expect do
+          get '/api/v2/experiments/assignments', params: { surface: 'app' }, headers: bad_headers
+          expect(response).to have_http_status(400)
+          post_events([event], bad_headers)
+          expect(response).to have_http_status(400)
+          post '/api/v2/experiments/identify', headers: bad_headers.merge('Authorization' => "Bearer #{token.token}")
+          expect(response).to have_http_status(400)
+        end.not_to(change { [Spree::Assignment.count, Spree::ExperimentEvent.count, Spree::SubjectAlias.count] })
+      end
+    end
+
+    it 'accepts 64 characters of letters, digits, dash and underscore' do
+      experiment('exp')
+      get '/api/v2/experiments/assignments', params: { surface: 'app' },
+                                             headers: { 'X-Experiments-Anon-Id' => "Ab9_-#{'x' * 59}" }
+      expect(response).to have_http_status(200)
+    end
   end
 
   describe 'GET assignments' do
@@ -226,6 +248,34 @@ RSpec.describe 'Experiments public API', type: :request do
       expect(Spree::ExperimentEvent.count).to eq 100
       expect { post_events(Array.new(101) { event }) }.not_to change(Spree::ExperimentEvent, :count)
       expect(response).to have_http_status(413)
+    end
+
+    it 'accepts a 64 character name and rejects a 65 character one with 400 storing nothing' do
+      post_events([event(name: 'n' * 64)])
+      expect(response).to have_http_status(202)
+      expect { post_events([event, event(name: 'n' * 65)]) }.not_to change(Spree::ExperimentEvent, :count)
+      expect(response).to have_http_status(400)
+    end
+
+    it 'rejects properties over 8 KB of JSON with 413 storing nothing' do
+      post_events([event(properties: { 'p' => 'x' * 8000 })])
+      expect(response).to have_http_status(202)
+      expect { post_events([event, event(properties: { 'p' => 'x' * 8200 })]) }
+        .not_to change(Spree::ExperimentEvent, :count)
+      expect(response).to have_http_status(413)
+    end
+
+    it 'clamps occurred_at to between 7 days ago and 5 minutes ahead of server time' do
+      freeze = Time.zone.parse('2026-12-08T12:00:00Z')
+      allow(Time).to receive(:current).and_return(freeze)
+      post_events([event(name: 'old', occurred_at: '2020-01-01T00:00:00Z'),
+                   event(name: 'future', occurred_at: '2030-01-01T00:00:00Z'),
+                   event(name: 'fine', occurred_at: '2026-12-07T12:00:00Z')])
+      expect(response).to have_http_status(202)
+      stored = Spree::ExperimentEvent.pluck(:name, :occurred_at).to_h
+      expect(stored['old']).to eq freeze - 7.days
+      expect(stored['future']).to eq freeze + 5.minutes
+      expect(stored['fine']).to eq Time.zone.parse('2026-12-07T12:00:00Z')
     end
 
     it 'returns 400 and stores nothing for malformed events' do

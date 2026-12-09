@@ -15,8 +15,13 @@ module Spree
             request.headers[ANON_ID_HEADER].presence
           end
 
+          # 1..64 of [A-Za-z0-9_-]; anything else is rejected before any row is written.
           def require_anon_id
-            render_error_payload("#{ANON_ID_HEADER} header is required", 400) unless anon_id
+            if anon_id.nil?
+              render_error_payload("#{ANON_ID_HEADER} header is required", 400)
+            elsif !SpreeExperiments::SubjectResolver::ANON_ID_FORMAT.match?(anon_id)
+              render_error_payload("#{ANON_ID_HEADER} must be 1 to 64 letters, digits, '-' or '_'", 400)
+            end
           end
 
           # The user behind a valid, unexpired bearer token; nil otherwise. Unlike

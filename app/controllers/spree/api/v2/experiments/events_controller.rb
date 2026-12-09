@@ -4,11 +4,21 @@ module Spree
       module Experiments
         class EventsController < Experiments::BaseController
           MAX_EVENTS = 100
+          MAX_NAME_LENGTH = 64
+          MAX_PROPERTIES_BYTES = 8 * 1024
+          MAX_PAST = 7.days
+          MAX_FUTURE = 5.minutes
 
           def create
             events = params.permit(events: [:name, :experiment_key, :occurred_at, { properties: {} }])[:events]
             return render_error_payload('events must be an array', 400) unless events.is_a?(Array)
             return render_error_payload("at most #{MAX_EVENTS} events per request", 413) if events.size > MAX_EVENTS
+            if events.any? { |event| event[:name].to_s.length > MAX_NAME_LENGTH }
+              return render_error_payload("event name is longer than #{MAX_NAME_LENGTH} characters", 400)
+            end
+            if events.any? { |event| event[:properties].to_h.to_json.bytesize > MAX_PROPERTIES_BYTES }
+              return render_error_payload("event properties exceed #{MAX_PROPERTIES_BYTES} bytes of JSON", 413)
+            end
 
             Spree::ExperimentEvent.transaction { events.each { |event| store(event) } }
             head :accepted
@@ -42,8 +52,11 @@ module Spree
             @subject_key ||= super
           end
 
+          # Client clocks are untrusted: clamp to [now - 7 days, now + 5 minutes] so a bad
+          # clock cannot move an event outside the results window.
           def parse_time(value)
-            Time.iso8601(value.to_s)
+            now = Time.current
+            Time.iso8601(value.to_s).clamp(now - MAX_PAST, now + MAX_FUTURE)
           end
         end
       end
