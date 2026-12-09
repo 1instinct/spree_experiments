@@ -111,6 +111,22 @@ RSpec.describe Spree::Admin::ExperimentsController, type: :controller do
       end
     end
 
+    describe 'PUT update goal fields' do
+      it 'saves the goal event and window' do
+        experiment = create_experiment
+        put :update, params: { id: experiment.id, experiment: { goal_event: 'signup', goal_window_days: '14' } }
+        experiment.reload
+        expect([experiment.goal_event, experiment.goal_window_days]).to eq ['signup', 14]
+      end
+
+      it 're-renders with an error for a malformed goal event' do
+        experiment = create_experiment
+        put :update, params: { id: experiment.id, experiment: { goal_event: 'bad name' } }
+        expect(experiment.reload.goal_event).to be_nil
+        expect(response.body).to include('Goal event')
+      end
+    end
+
     describe 'PUT update on a live experiment' do
       let(:experiment) { create_experiment(status: 'running') }
       let(:control) { experiment.variants.first }
@@ -172,12 +188,17 @@ RSpec.describe Spree::Admin::ExperimentsController, type: :controller do
       end
 
       it 'shows controls and the results table' do
-        experiment = create_experiment
+        experiment = create_experiment(goal_event: 'purchase')
         Spree::Assignment.create!(experiment: experiment, subject_key: 's1', variant_key: 'control')
         Spree::ExperimentEvent.create!(experiment: experiment, subject_key: 's1', name: 'exposure', occurred_at: Time.current)
         get :show, params: { id: experiment.id }
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include('Start', 'Pause', 'End', 'case_judged', 'Lift vs control', 'p-value')
+        expect(response.body).to include('Start', 'Pause', 'End', 'purchase', 'Lift vs control', 'p-value')
+      end
+
+      it 'says so when no goal event is set' do
+        get :show, params: { id: create_experiment.id }
+        expect(response.body).to include('No goal event is set')
       end
     end
 

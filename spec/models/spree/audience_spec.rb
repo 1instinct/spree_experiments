@@ -2,7 +2,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::Audience, type: :model do
   def audience(rules)
-    described_class.new(name: 'Legal professionals', rules: rules)
+    described_class.new(name: 'Beta testers', rules: rules)
   end
 
   it 'is valid with no rules' do

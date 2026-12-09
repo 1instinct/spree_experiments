@@ -33,6 +33,20 @@
                                 { include_blank: 'Everyone' }, class: 'custom-select' %>
       <% end %>
 
+      <%= f.field_container :goal_event, class: ['form-group'] do %>
+        <%= f.label :goal_event, 'Goal event' %>
+        <%= f.text_field :goal_event, class: 'form-control', placeholder: 'e.g. checkout_completed' %>
+        <small class="form-text text-muted">The event name your client tracks that counts as a conversion. Leave blank to count exposures only.</small>
+        <%= f.error_message_on :goal_event %>
+      <% end %>
+
+      <%= f.field_container :goal_window_days, class: ['form-group'] do %>
+        <%= f.label :goal_window_days, 'Goal window (days)' %>
+        <%= f.number_field :goal_window_days, min: 1, max: 90, class: 'form-control' %>
+        <small class="form-text text-muted">How long after first exposure a goal event still counts.</small>
+        <%= f.error_message_on :goal_window_days %>
+      <% end %>
+
       <%= f.field_container :fallback_variant, class: ['form-group'] do %>
         <%= f.label :fallback_variant, 'Fallback variant' %>
         <%= f.text_field :fallback_variant, class: 'form-control' %>

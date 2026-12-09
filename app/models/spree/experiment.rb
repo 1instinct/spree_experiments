@@ -20,6 +20,9 @@ module Spree
     validates :surface, inclusion: { in: SURFACES }
     validates :status, inclusion: { in: STATUSES }
     validates :fallback_variant, presence: true
+    validates :goal_event, format: { with: /\A[A-Za-z][A-Za-z0-9_.:-]{0,63}\z/ }, allow_blank: true
+    validates :goal_window_days, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 90 }
+    before_validation { self.goal_event = goal_event.presence }
     validate :variant_weights_sum_to_100
     validate :variant_keys_are_unique
     validate :variants_kept_after_draft

@@ -16,6 +16,28 @@ RSpec.describe Spree::Experiment, type: :model do
     expect(build_experiment).to be_valid
   end
 
+  it 'defaults the goal window to 7 days and the goal event to none' do
+    experiment = described_class.new
+    expect([experiment.goal_event, experiment.goal_window_days]).to eq [nil, 7]
+  end
+
+  it 'accepts a well-formed goal_event and treats blank as none' do
+    expect(build_experiment(goal_event: 'checkout_completed')).to be_valid
+    experiment = build_experiment(goal_event: '  ')
+    expect(experiment).to be_valid
+    expect(experiment.goal_event).to be_nil
+  end
+
+  it 'rejects a malformed goal_event' do
+    expect(build_experiment(goal_event: 'has space')).not_to be_valid
+    expect(build_experiment(goal_event: 'x' * 65)).not_to be_valid
+  end
+
+  it 'limits the goal window to 1 through 90 days' do
+    [0, 91, -1].each { |days| expect(build_experiment(goal_window_days: days)).not_to be_valid }
+    [1, 90].each { |days| expect(build_experiment(goal_window_days: days)).to be_valid }
+  end
+
   it 'defaults fallback_variant to control' do
     expect(described_class.new.fallback_variant).to eq 'control'
   end

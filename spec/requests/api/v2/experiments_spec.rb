@@ -32,7 +32,7 @@ RSpec.describe 'Experiments public API', type: :request do
   end
 
   def event(attrs = {})
-    { name: 'case_judged', occurred_at: Time.current.iso8601 }.merge(attrs)
+    { name: 'purchase', occurred_at: Time.current.iso8601 }.merge(attrs)
   end
 
   describe 'anon ID header' do
@@ -209,7 +209,7 @@ RSpec.describe 'Experiments public API', type: :request do
       post_events([event(experiment_key: 'exp', properties: { 'a' => { 'b' => 1 } })])
       expect(response).to have_http_status(202)
       stored = Spree::ExperimentEvent.last
-      expect([stored.experiment_id, stored.subject_key, stored.name]).to eq [exp.id, anon, 'case_judged']
+      expect([stored.experiment_id, stored.subject_key, stored.name]).to eq [exp.id, anon, 'purchase']
       expect(stored.properties).to eq('a' => { 'b' => 1 })
     end
 

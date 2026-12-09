@@ -42,7 +42,7 @@ module Spree
 
       def permitted_resource_params
         raw = params.fetch(:experiment, ActionController::Parameters.new)
-        attrs = %i[name hypothesis surface audience_id fallback_variant]
+        attrs = %i[name hypothesis surface audience_id fallback_variant goal_event goal_window_days]
         attrs << :key if @experiment.new_record?
         permitted = raw.permit(*attrs, variants_attributes: %i[id key weight position _destroy])
         if permitted[:variants_attributes]

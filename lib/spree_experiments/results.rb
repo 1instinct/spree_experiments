@@ -1,11 +1,10 @@
 module SpreeExperiments
   # Per-variant results for an experiment. A subject's cohort is its first
-  # exposure to the experiment; it converts with a case_judged event within
-  # WINDOW of that first exposure. Variants are compared with `control` using
+  # exposure to the experiment; it converts with an event named by the
+  # experiment's goal_event within goal_window_days of that first exposure.
+  # Without a goal_event only subjects are counted. Variants are compared with `control` using
   # a two-sided two-proportion z-test (normal approximation).
   module Results
-    WINDOW = 7.days
-    GOAL_EVENT = 'case_judged'.freeze
     CONTROL = 'control'.freeze
 
     SQL = <<~SQL.freeze
@@ -30,7 +29,7 @@ module SpreeExperiments
     SQL
 
     def self.for(experiment)
-      counts = counts_by_variant(experiment)
+      counts = experiment.goal_event.blank? ? exposure_counts(experiment) : counts_by_variant(experiment)
       rows = experiment.variants.map(&:key).map do |key|
         subjects, conversions = counts.fetch(key, [0, 0])
         { variant: key, subjects: subjects, conversions: conversions,
@@ -44,11 +43,21 @@ module SpreeExperiments
     def self.counts_by_variant(experiment)
       sql = ActiveRecord::Base.send(
         :sanitize_sql_array,
-        [SQL, { goal: GOAL_EVENT, window: WINDOW.to_i, experiment_id: experiment.id }]
+        [SQL, { goal: experiment.goal_event, window: experiment.goal_window_days.days.to_i, experiment_id: experiment.id }]
       )
       ActiveRecord::Base.connection.select_all(sql).each_with_object({}) do |r, memo|
         memo[r['variant_key']] = [r['subjects'].to_i, r['conversions'].to_i]
       end
+    end
+
+    def self.exposure_counts(experiment)
+      Spree::Assignment.where(experiment_id: experiment.id, subject_key: exposed_subjects(experiment))
+                       .group(:variant_key).count
+                       .transform_values { |subjects| [subjects, 0] }
+    end
+
+    def self.exposed_subjects(experiment)
+      Spree::ExperimentEvent.where(experiment_id: experiment.id, name: 'exposure').select(:subject_key)
     end
 
     def self.lift(row, control)
@@ -71,6 +80,6 @@ module SpreeExperiments
       Math.erfc(z.abs / Math.sqrt(2))
     end
 
-    private_class_method :counts_by_variant, :lift, :p_value
+    private_class_method :counts_by_variant, :exposure_counts, :exposed_subjects, :lift, :p_value
   end
 end

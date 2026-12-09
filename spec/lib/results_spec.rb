@@ -3,7 +3,7 @@ require 'spec_helper'
 RSpec.describe SpreeExperiments::Results do
   let(:experiment) do
     Spree::Experiment.create!(
-      key: 'exp', name: 'Exp', surface: 'app', status: 'running',
+      key: 'exp', name: 'Exp', surface: 'app', status: 'running', goal_event: 'purchase',
       variants_attributes: [{ key: 'control', weight: 50, position: 0 },
                             { key: 'treatment', weight: 50, position: 1 }]
     )
@@ -15,7 +15,7 @@ RSpec.describe SpreeExperiments::Results do
     Spree::Assignment.create!(experiment: experiment, subject_key: key, variant_key: variant)
     Spree::ExperimentEvent.create!(experiment: experiment, subject_key: key, name: 'exposure', occurred_at: exposed_at)
     judged.each do |at|
-      Spree::ExperimentEvent.create!(subject_key: key, name: 'case_judged', occurred_at: at)
+      Spree::ExperimentEvent.create!(subject_key: key, name: 'purchase', occurred_at: at)
     end
     key
   end
@@ -71,7 +71,7 @@ RSpec.describe SpreeExperiments::Results do
     expect(row(described_class.for(experiment), 'control')).to include(subjects: 1, conversions: 0)
   end
 
-  it 'counts a subject once as a conversion with many case_judged events' do
+  it 'counts a subject once as a conversion with many purchase events' do
     subject_in('control', 0, judged: [t0 + 1.hour, t0 + 2.hours, t0 + 3.hours])
     expect(row(described_class.for(experiment), 'control')).to include(subjects: 1, conversions: 1)
   end
@@ -89,20 +89,40 @@ RSpec.describe SpreeExperiments::Results do
     expect(row(described_class.for(experiment), 'control')).to include(conversions: 0)
   end
 
-  it 'ignores case_judged from other subjects and exposures of other experiments' do
+  it 'ignores purchase from other subjects and exposures of other experiments' do
     other = Spree::Experiment.create!(
       key: 'other', name: 'Other', surface: 'app', status: 'running',
       variants_attributes: [{ key: 'control', weight: 100, position: 0 }]
     )
     subject_in('control', 0)
-    Spree::ExperimentEvent.create!(subject_key: 'stranger', name: 'case_judged', occurred_at: t0 + 1.hour)
+    Spree::ExperimentEvent.create!(subject_key: 'stranger', name: 'purchase', occurred_at: t0 + 1.hour)
     Spree::ExperimentEvent.create!(experiment: other, subject_key: 'control-0', name: 'exposure', occurred_at: t0)
     expect(row(described_class.for(experiment), 'control')).to include(subjects: 1, conversions: 0)
   end
 
-  it 'ignores events that are not case_judged' do
+  it 'ignores events that are not purchase' do
     key = subject_in('control', 0)
-    Spree::ExperimentEvent.create!(subject_key: key, name: 'streak_10', occurred_at: t0 + 1.hour)
+    Spree::ExperimentEvent.create!(subject_key: key, name: 'other_event', occurred_at: t0 + 1.hour)
     expect(row(described_class.for(experiment), 'control')).to include(conversions: 0)
+  end
+
+  it 'uses the experiment goal_event and goal_window_days' do
+    experiment.update!(goal_event: 'signup', goal_window_days: 1)
+    key = subject_in('control', 0)
+    Spree::ExperimentEvent.create!(subject_key: key, name: 'signup', occurred_at: t0 + 23.hours)
+    late = subject_in('control', 1)
+    Spree::ExperimentEvent.create!(subject_key: late, name: 'signup', occurred_at: t0 + 25.hours)
+    subject_in('control', 2, judged: [t0 + 1.hour])
+    expect(row(described_class.for(experiment), 'control')).to include(subjects: 3, conversions: 1)
+  end
+
+  it 'counts exposed subjects only when no goal_event is set' do
+    experiment.update!(goal_event: nil)
+    subject_in('control', 0, judged: [t0 + 1.hour])
+    subject_in('treatment', 0)
+    Spree::Assignment.create!(experiment: experiment, subject_key: 'never-exposed', variant_key: 'control')
+    rows = described_class.for(experiment)
+    expect(row(rows, 'control')).to include(subjects: 1, conversions: 0, p_value: nil)
+    expect(row(rows, 'treatment')).to include(subjects: 1, conversions: 0)
   end
 end

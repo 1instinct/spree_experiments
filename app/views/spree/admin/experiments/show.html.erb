@@ -22,10 +22,14 @@
 </dl>
 
 <h5>Results</h5>
-<p class="text-muted">
-  Goal: <code>case_judged</code> within 7 days of a subject's first exposure.
-  Lift and p-value are against <code>control</code> (two-sided two-proportion z-test).
-</p>
+<% if @experiment.goal_event.present? %>
+  <p class="text-muted">
+    Goal: <code><%= @experiment.goal_event %></code> within <%= pluralize(@experiment.goal_window_days, 'day') %> of a subject's first exposure.
+    Lift and p-value are against <code>control</code> (two-sided two-proportion z-test).
+  </p>
+<% else %>
+  <p class="text-muted">No goal event is set, so only exposed subjects are counted. Edit the experiment to add one.</p>
+<% end %>
 <div class="table-responsive">
   <table class="table">
     <thead>

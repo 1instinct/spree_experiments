@@ -10,7 +10,7 @@ RSpec.describe SpreeExperiments::AudienceMatcher do
   end
 
   let(:attrs) do
-    { 'platform' => 'ios', 'app_version' => '2.10.0', 'locale' => 'en', 'tags' => %w[legal_pro beta] }
+    { 'platform' => 'ios', 'app_version' => '2.10.0', 'locale' => 'en', 'tags' => %w[beta_tester beta] }
   end
 
   it 'matches everyone when the audience is nil' do
@@ -53,11 +53,11 @@ RSpec.describe SpreeExperiments::AudienceMatcher do
   end
 
   it 'treats tags as a set' do
-    expect(described_class.match?(audience(rule('tags', 'eq', 'legal_pro')), attrs)).to be true
+    expect(described_class.match?(audience(rule('tags', 'eq', 'beta_tester')), attrs)).to be true
     expect(described_class.match?(audience(rule('tags', 'eq', 'other')), attrs)).to be false
     expect(described_class.match?(audience(rule('tags', 'neq', 'other')), attrs)).to be true
     expect(described_class.match?(audience(rule('tags', 'neq', 'beta')), attrs)).to be false
-    expect(described_class.match?(audience(rule('tags', 'in', ['legal_pro'])), attrs)).to be true
+    expect(described_class.match?(audience(rule('tags', 'in', ['beta_tester'])), attrs)).to be true
     expect(described_class.match?(audience(rule('tags', 'in', %w[x y])), attrs)).to be false
   end
 

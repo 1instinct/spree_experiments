@@ -10,6 +10,10 @@ Status: in development (phase 1).
 - Assign variants to anonymous visitors and keep them stable through signup and across devices.
 - Collect exposure and goal events and show results per experiment in the admin.
 
+## Goals
+
+Each experiment has an optional **goal event** (any event name your client sends through `track`) and a **goal window** in days (default 7, max 90). A subject converts when it sends the goal event within the window after its first exposure. Results compare each variant with `control` using a two-sided two-proportion z-test. With no goal event, results count exposed subjects only.
+
 ## Install
 
 Add to your Gemfile:
