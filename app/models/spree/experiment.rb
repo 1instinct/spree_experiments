@@ -21,8 +21,14 @@ module Spree
     validates :status, inclusion: { in: STATUSES }
     validates :fallback_variant, presence: true
     validate :variant_weights_sum_to_100
+    validate :variant_keys_are_unique
 
     private
+
+    def variant_keys_are_unique
+      keys = variants.reject(&:marked_for_destruction?).map(&:key).reject(&:blank?)
+      errors.add(:variants, 'keys must be unique') if keys.uniq.size != keys.size
+    end
 
     def variant_weights_sum_to_100
       live = variants.reject(&:marked_for_destruction?)

@@ -15,6 +15,8 @@ Gem::Specification.new do |s|
 
   s.add_dependency 'spree_core', '~> 4.2'
   s.add_dependency 'spree_api', '~> 4.2'
+  s.add_dependency 'spree_backend', '~> 4.2'
+  s.add_dependency 'deface', '~> 1.5'
 
   s.add_development_dependency 'rspec-rails'
   s.add_development_dependency 'pg', '~> 1.1'

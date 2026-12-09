@@ -1,0 +1,57 @@
+<% content_for :page_title do %>
+  <%= link_to 'Experiments', spree.admin_experiments_url %> /
+  <%= @experiment.name %>
+<% end %>
+
+<% content_for :page_actions do %>
+  <% if can? :update, @experiment %>
+    <%= button_to 'Start', spree.start_admin_experiment_path(@experiment), class: 'btn btn-success', disabled: !%w[draft paused].include?(@experiment.status) %>
+    <%= button_to 'Pause', spree.pause_admin_experiment_path(@experiment), class: 'btn btn-outline-secondary', disabled: @experiment.status != 'running' %>
+    <%= button_to 'End', spree.finish_admin_experiment_path(@experiment), class: 'btn btn-danger', disabled: !%w[running paused].include?(@experiment.status), data: { confirm: 'End this experiment?' } %>
+    <%= button_link_to 'Edit', spree.edit_admin_experiment_path(@experiment), icon: 'edit.svg' %>
+  <% end %>
+<% end %>
+
+<dl class="row">
+  <dt class="col-3">Key</dt><dd class="col-9"><%= @experiment.key %></dd>
+  <dt class="col-3">Status</dt><dd class="col-9"><%= @experiment.status %></dd>
+  <dt class="col-3">Surface</dt><dd class="col-9"><%= @experiment.surface %></dd>
+  <dt class="col-3">Audience</dt><dd class="col-9"><%= @experiment.audience&.name || 'Everyone' %></dd>
+  <dt class="col-3">Fallback variant</dt><dd class="col-9"><%= @experiment.fallback_variant %></dd>
+  <dt class="col-3">Hypothesis</dt><dd class="col-9"><%= @experiment.hypothesis.presence || '-' %></dd>
+</dl>
+
+<h5>Results</h5>
+<p class="text-muted">
+  Goal: <code>case_judged</code> within 7 days of a subject's first exposure.
+  Lift and p-value are against <code>control</code> (two-sided two-proportion z-test).
+</p>
+<div class="table-responsive">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Variant</th>
+        <th>Weight</th>
+        <th>Subjects</th>
+        <th>Conversions</th>
+        <th>Rate</th>
+        <th>Lift vs control</th>
+        <th>p-value</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% weights = @experiment.variants.map { |v| [v.key, v.weight] }.to_h %>
+      <% @results.each do |row| %>
+        <tr>
+          <td><%= row[:variant] %></td>
+          <td><%= weights[row[:variant]] %>%</td>
+          <td><%= row[:subjects] %></td>
+          <td><%= row[:conversions] %></td>
+          <td><%= number_to_percentage(row[:rate] * 100, precision: 1) %></td>
+          <td><%= row[:lift_vs_control] ? number_to_percentage(row[:lift_vs_control] * 100, precision: 1) : '-' %></td>
+          <td><%= row[:p_value] ? number_with_precision(row[:p_value], precision: 4) : '-' %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

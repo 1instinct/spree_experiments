@@ -81,4 +81,15 @@ RSpec.describe Spree::Experiment, type: :model do
     )
     expect(experiment.variants.count).to eq 1
   end
+
+  it 'rejects duplicate variant keys in one submission with a validation error' do
+    experiment = described_class.new(
+      key: 'dupes', name: 'Dupes', surface: 'app', status: 'draft',
+      variants_attributes: [{ key: 'control', weight: 50, position: 0 },
+                            { key: 'control', weight: 50, position: 1 }]
+    )
+    expect(experiment).not_to be_valid
+    expect(experiment.errors[:variants]).to include('keys must be unique')
+    expect { experiment.save }.not_to raise_error
+  end
 end

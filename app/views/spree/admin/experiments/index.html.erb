@@ -1,0 +1,49 @@
+<% content_for :page_title do %>
+  Experiments
+<% end %>
+
+<% content_for :page_actions do %>
+  <%= button_link_to 'New Experiment', new_object_url, class: 'btn-success', icon: 'add.svg' %>
+  <%= button_link_to 'Audiences', spree.admin_audiences_path, icon: 'list.svg' %>
+<% end if can? :create, Spree::Experiment %>
+
+<% if @experiments.any? %>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Key</th>
+          <th>Status</th>
+          <th>Surface</th>
+          <th>Audience</th>
+          <th>Split</th>
+          <th class="actions"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @experiments.each do |experiment| %>
+          <tr id="<%= spree_dom_id experiment %>">
+            <td><%= link_to experiment.name, spree.admin_experiment_path(experiment) %></td>
+            <td><%= experiment.key %></td>
+            <td><%= experiment.status %></td>
+            <td><%= experiment.surface %></td>
+            <td><%= experiment.audience&.name || 'Everyone' %></td>
+            <td><%= experiment.variants.map { |v| "#{v.key} #{v.weight}" }.join(' / ') %></td>
+            <td class="actions">
+              <span class="d-flex justify-content-end">
+                <%= link_to_edit(experiment, no_text: true) if can? :edit, experiment %>
+                <%= link_to_delete(experiment, no_text: true) if can? :destroy, experiment %>
+              </span>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="alert alert-info no-objects-found">
+    No experiments found,
+    <%= link_to('add one', new_object_url) if can? :create, Spree::Experiment %>!
+  </div>
+<% end %>

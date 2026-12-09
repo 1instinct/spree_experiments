@@ -1,0 +1,13 @@
+<% content_for :page_title do %>
+  <%= link_to 'Experiments', spree.admin_experiments_url %> /
+  New Experiment
+<% end %>
+
+<%= render partial: 'spree/admin/shared/error_messages', locals: { target: @experiment } %>
+
+<%= form_for [:admin, @experiment] do |f| %>
+  <fieldset>
+    <%= render partial: 'form', locals: { f: f } %>
+    <%= render partial: 'spree/admin/shared/new_resource_links' %>
+  </fieldset>
+<% end %>

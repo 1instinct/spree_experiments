@@ -13,7 +13,7 @@ module Spree
 
     def rules_are_valid
       unless rules.is_a?(Array)
-        errors.add(:rules, 'must be a list')
+        errors.add(:rules, rules.is_a?(String) ? 'must be valid JSON' : 'must be a list')
         return
       end
 

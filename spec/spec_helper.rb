@@ -4,6 +4,9 @@ ENV['RAILS_ENV'] ||= 'test'
 require File.expand_path('../dummy/config/environment', __FILE__)
 
 require 'rspec/rails'
+
+# SassC cannot compress the admin stylesheet (incompatible units); skip it in specs.
+Rails.application.assets.css_compressor = nil
 require 'factory_bot_rails'
 require 'spree/testing_support/factories'
 

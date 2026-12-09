@@ -15,5 +15,10 @@ module SpreeExperiments
     end
 
     config.to_prepare(&method(:activate).to_proc)
+
+    initializer 'spree_experiments.register_ability' do
+      require 'spree_experiments/ability'
+      Spree::Ability.register_ability(SpreeExperiments::Ability)
+    end
   end
 end

@@ -1,0 +1,41 @@
+<% content_for :page_title do %>
+  <%= link_to 'Experiments', spree.admin_experiments_url %> /
+  Audiences
+<% end %>
+
+<% content_for :page_actions do %>
+  <%= button_link_to 'New Audience', new_object_url, class: 'btn-success', icon: 'add.svg' %>
+<% end if can? :create, Spree::Audience %>
+
+<% if @audiences.any? %>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Rules</th>
+          <th class="actions"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @audiences.each do |audience| %>
+          <tr id="<%= spree_dom_id audience %>">
+            <td><%= audience.name %></td>
+            <td><%= pluralize(Array(audience.rules).size, 'rule') %></td>
+            <td class="actions">
+              <span class="d-flex justify-content-end">
+                <%= link_to_edit(audience, no_text: true) if can? :edit, audience %>
+                <%= link_to_delete(audience, no_text: true) if can? :destroy, audience %>
+              </span>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="alert alert-info no-objects-found">
+    No audiences found,
+    <%= link_to('add one', new_object_url) if can? :create, Spree::Audience %>!
+  </div>
+<% end %>

@@ -1,0 +1,20 @@
+<div data-hook="admin_audience_form_fields">
+  <%= f.field_container :name, class: ['form-group'] do %>
+    <%= f.label :name, 'Name' %>
+    <%= f.text_field :name, class: 'form-control' %>
+    <%= f.error_message_on :name %>
+  <% end %>
+
+  <%= f.field_container :rules, class: ['form-group'] do %>
+    <%= f.label :rules, 'Rules (JSON)' %>
+    <% rules = f.object.rules %>
+    <%= f.text_area :rules, value: (rules.is_a?(String) ? rules : JSON.pretty_generate(rules || [])), rows: 10, class: 'form-control' %>
+    <small class="form-text text-muted">
+      A list of rules, all of which must match. Example:
+      <code>[{"attribute": "platform", "op": "eq", "value": "ios"}]</code>.
+      Attributes: <%= Spree::Audience::ATTRIBUTES.join(', ') %>. Ops: <%= Spree::Audience::OPS.join(', ') %>.
+      An empty list matches everyone.
+    </small>
+    <%= f.error_message_on :rules %>
+  <% end %>
+</div>
