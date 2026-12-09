@@ -111,6 +111,53 @@ RSpec.describe Spree::Admin::ExperimentsController, type: :controller do
       end
     end
 
+    describe 'PUT update on a live experiment' do
+      let(:experiment) { create_experiment(status: 'running') }
+      let(:control) { experiment.variants.first }
+      let(:treatment) { experiment.variants.last }
+
+      it 'ignores a key on an existing variant row and keeps weights editable' do
+        put :update, params: { id: experiment.id, experiment: { variants_attributes: {
+          '0' => { id: control.id, key: 'renamed', weight: '20' }, '1' => { id: treatment.id, weight: '80' }
+        } } }
+        expect(experiment.reload.variants.map { |v| [v.key, v.weight] }).to eq [['control', 20], ['treatment', 80]]
+      end
+
+      it 'accepts a key on a new variant row' do
+        put :update, params: { id: experiment.id, experiment: { variants_attributes: {
+          '0' => { id: control.id, weight: '40' }, '1' => { id: treatment.id, weight: '40' },
+          '2' => { key: 'third', weight: '20', position: '2' }
+        } } }
+        expect(experiment.reload.variants.map(&:key)).to eq %w[control treatment third]
+      end
+
+      it 'rejects removing a variant and shows the error' do
+        put :update, params: { id: experiment.id, experiment: { variants_attributes: {
+          '0' => { id: control.id, _destroy: '1' }, '1' => { id: treatment.id, weight: '100' }
+        } } }
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include('cannot be removed')
+        expect(experiment.reload.variants.map { |v| [v.key, v.weight] }).to eq [['control', 50], ['treatment', 50]]
+      end
+
+      it 'does not offer key editing or removal for existing variants in the form' do
+        get :edit, params: { id: experiment.id }
+        expect(response.body).not_to include("experiment[variants_attributes][0][_destroy]")
+        expect(response.body).to match(/name="experiment\[variants_attributes\]\[0\]\[key\]"[^>]*disabled|disabled[^>]*name="experiment\[variants_attributes\]\[0\]\[key\]"/)
+      end
+    end
+
+    describe 'PUT update on a draft experiment' do
+      it 'allows renaming and removing variants' do
+        experiment = create_experiment
+        control, treatment = experiment.variants.to_a
+        put :update, params: { id: experiment.id, experiment: { variants_attributes: {
+          '0' => { id: control.id, key: 'base', weight: '100' }, '1' => { id: treatment.id, _destroy: '1' }
+        } } }
+        expect(experiment.reload.variants.map { |v| [v.key, v.weight] }).to eq [['base', 100]]
+      end
+    end
+
     describe 'GET new / edit / show' do
       it 'renders the new form with the expected fields' do
         get :new
@@ -142,6 +189,12 @@ RSpec.describe Spree::Admin::ExperimentsController, type: :controller do
         expect(experiment.reload.status).to eq 'running'
         expect(flash[:success]).to be_present
         expect(response).to redirect_to(spree.admin_experiment_path(experiment))
+      end
+
+      it 'checks and changes the status under a row lock' do
+        expect_any_instance_of(Spree::Experiment).to receive(:with_lock).and_call_original
+        post :start, params: { id: experiment.id }
+        expect(experiment.reload.status).to eq 'running'
       end
 
       it 'starts a paused experiment' do

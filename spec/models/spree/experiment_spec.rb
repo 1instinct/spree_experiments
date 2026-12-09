@@ -92,4 +92,41 @@ RSpec.describe Spree::Experiment, type: :model do
     expect(experiment.errors[:variants]).to include('keys must be unique')
     expect { experiment.save }.not_to raise_error
   end
+
+  describe 'persisted variants once the experiment has left draft' do
+    let(:experiment) { build_experiment.tap(&:save!) }
+    let(:control) { experiment.variants.first }
+
+    it 'allows renaming and removing variants in draft' do
+      expect(experiment.update(variants_attributes: [{ id: control.id, key: 'renamed' }])).to be true
+      expect(experiment.update(variants_attributes: [{ id: control.id, _destroy: '1' },
+                                                     { key: 'extra', weight: 50, position: 3 }])).to be true
+      expect(experiment.reload.variants.map(&:key)).to eq %w[play_all extra]
+    end
+
+    %w[running paused ended].each do |status|
+      context "when #{status}" do
+        before { experiment.update!(status: status) }
+
+        it 'rejects a key change with a validation error' do
+          expect(experiment.update(variants_attributes: [{ id: control.id, key: 'renamed' }])).to be false
+          expect(experiment.errors.full_messages.to_sentence).to include('cannot be renamed')
+          expect(control.reload.key).to eq 'control'
+        end
+
+        it 'rejects removing a variant with a validation error' do
+          expect(experiment.update(variants_attributes: [{ id: control.id, _destroy: '1' },
+                                                         { id: experiment.variants.last.id, weight: 100 }])).to be false
+          expect(experiment.errors.full_messages.to_sentence).to include('cannot be removed')
+          expect(experiment.reload.variants.count).to eq 2
+        end
+
+        it 'still allows weight changes' do
+          expect(experiment.update(variants_attributes: [{ id: control.id, weight: 10 },
+                                                         { id: experiment.variants.last.id, weight: 90 }])).to be true
+          expect(experiment.reload.variants.map(&:weight)).to eq [10, 90]
+        end
+      end
+    end
+  end
 end

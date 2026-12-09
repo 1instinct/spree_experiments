@@ -46,11 +46,16 @@
   <p class="text-muted">Weights are percentages and must sum to 100. Leave unused rows blank.</p>
   <% slots = f.object.variants.to_a %>
   <% slots += Array.new([4 - slots.size, 0].max) { |i| Spree::ExperimentVariant.new(position: slots.size + i, weight: 0) } %>
+  <% live = !f.object.draft_in_database? %>
+  <% if live %>
+    <p class="text-muted">This experiment has left draft: existing variant keys are fixed and variants cannot be removed. Weights can still change.</p>
+  <% end %>
   <%= f.fields_for :variants, slots do |vf| %>
+    <% locked = live && vf.object.persisted? %>
     <div class="row">
       <div class="col-5 form-group">
         <%= vf.label :key, 'Variant key', class: 'sr-only' %>
-        <%= vf.text_field :key, class: 'form-control', placeholder: 'variant key' %>
+        <%= vf.text_field :key, class: 'form-control', placeholder: 'variant key', disabled: locked %>
       </div>
       <div class="col-3 form-group">
         <%= vf.label :weight, 'Weight', class: 'sr-only' %>
@@ -58,7 +63,7 @@
       </div>
       <div class="col-2 form-group">
         <%= vf.hidden_field :position %>
-        <% if vf.object.persisted? %>
+        <% if vf.object.persisted? && !locked %>
           <%= vf.check_box :_destroy %>
           <%= vf.label :_destroy, 'Remove' %>
         <% end %>

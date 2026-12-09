@@ -22,8 +22,21 @@ module Spree
     validates :fallback_variant, presence: true
     validate :variant_weights_sum_to_100
     validate :variant_keys_are_unique
+    validate :variants_kept_after_draft
+
+    def draft_in_database?
+      new_record? || status_in_database == 'draft'
+    end
 
     private
+
+    # Subjects may already hold a persisted variant, so it cannot be removed after draft.
+    def variants_kept_after_draft
+      return if draft_in_database?
+      return unless variants.any? { |variant| variant.persisted? && variant.marked_for_destruction? }
+
+      errors.add(:variants, 'cannot be removed once the experiment has left draft')
+    end
 
     def variant_keys_are_unique
       keys = variants.reject(&:marked_for_destruction?).map(&:key).reject(&:blank?)
