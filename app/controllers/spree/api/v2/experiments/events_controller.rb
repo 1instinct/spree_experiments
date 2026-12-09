@@ -2,7 +2,7 @@ module Spree
   module Api
     module V2
       module Experiments
-        class EventsController < BaseController
+        class EventsController < Experiments::BaseController
           MAX_EVENTS = 100
 
           def create

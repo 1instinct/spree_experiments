@@ -2,7 +2,7 @@ module Spree
   module Api
     module V2
       module Experiments
-        class AssignmentsController < BaseController
+        class AssignmentsController < Experiments::BaseController
           def index
             assignments = SpreeExperiments::Assigner.assign(
               subject_key: subject_key,

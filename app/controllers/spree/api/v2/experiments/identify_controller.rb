@@ -2,7 +2,7 @@ module Spree
   module Api
     module V2
       module Experiments
-        class IdentifyController < BaseController
+        class IdentifyController < Experiments::BaseController
           def create
             return render_error_payload('invalid or missing access token', 401) unless token_user
 
