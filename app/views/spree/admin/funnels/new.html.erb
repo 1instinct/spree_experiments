@@ -1,0 +1,13 @@
+<% content_for :page_title do %>
+  <%= link_to 'Funnels', spree.admin_funnels_url %> /
+  New Funnel
+<% end %>
+
+<%= render partial: 'spree/admin/shared/error_messages', locals: { target: @funnel } %>
+
+<%= form_for [:admin, @funnel] do |f| %>
+  <fieldset>
+    <%= render partial: 'form', locals: { f: f } %>
+    <%= render partial: 'spree/admin/shared/new_resource_links' %>
+  </fieldset>
+<% end %>

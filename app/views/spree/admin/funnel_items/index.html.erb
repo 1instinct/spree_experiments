@@ -1,0 +1,47 @@
+<% content_for :page_title do %>
+  <%= link_to 'Funnels', spree.admin_funnels_url %> /
+  Items
+<% end %>
+
+<% content_for :page_actions do %>
+  <%= button_link_to 'New Item', new_object_url, class: 'btn-success', icon: 'add.svg' %>
+<% end if can? :create, Spree::FunnelItem %>
+
+<% if @funnel_items.any? %>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Layer</th>
+          <th>Name</th>
+          <th>Status</th>
+          <th>Price</th>
+          <th>Link</th>
+          <th class="actions"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @funnel_items.each do |item| %>
+          <tr id="<%= spree_dom_id item %>">
+            <td><%= item.layer&.name %></td>
+            <td><%= item.name %></td>
+            <td><%= item.status %></td>
+            <td><%= item.price ? number_to_currency(item.price) : '-' %></td>
+            <td><%= item.url.presence || '-' %></td>
+            <td class="actions">
+              <span class="d-flex justify-content-end">
+                <%= link_to_edit(item, no_text: true) if can? :edit, item %>
+                <%= link_to_delete(item, no_text: true) if can? :destroy, item %>
+              </span>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="alert alert-info no-objects-found">
+    No items found,
+    <%= link_to('add one', new_object_url) if can? :create, Spree::FunnelItem %>!
+  </div>
+<% end %>

@@ -1,0 +1,43 @@
+<% content_for :page_title do %>
+  <%= link_to 'Funnels', spree.admin_funnels_url %> /
+  Layers
+<% end %>
+
+<% content_for :page_actions do %>
+  <%= button_link_to 'New Layer', new_object_url, class: 'btn-success', icon: 'add.svg' %>
+<% end if can? :create, Spree::FunnelLayer %>
+
+<p class="text-muted">
+  The default stack is Offer, Copy, Content, Landing page, Funnel. Rename, reorder, add or remove layers to suit the store.
+  The publish check finds offers and content by the keys <code>offer</code> and <code>content</code>.
+</p>
+
+<div class="table-responsive">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Name</th>
+        <th>Key</th>
+        <th>Items</th>
+        <th class="actions"></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @funnel_layers.each do |layer| %>
+        <tr id="<%= spree_dom_id layer %>">
+          <td><%= layer.position %></td>
+          <td><%= layer.name %></td>
+          <td><%= layer.key %></td>
+          <td><%= layer.items.size %></td>
+          <td class="actions">
+            <span class="d-flex justify-content-end">
+              <%= link_to_edit(layer, no_text: true) if can? :edit, layer %>
+              <%= link_to_delete(layer, no_text: true) if can? :destroy, layer %>
+            </span>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

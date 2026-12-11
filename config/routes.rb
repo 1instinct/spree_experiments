@@ -20,5 +20,16 @@ Spree::Core::Engine.add_routes do
       end
     end
     resources :audiences, except: :show
+
+    constraints(->(_request) { SpreeExperiments.funnels_enabled }) do
+      resources :funnels do
+        member do
+          post :publish
+          post :unpublish
+        end
+      end
+      resources :funnel_items, except: :show
+      resources :funnel_layers, except: :show
+    end
   end
 end

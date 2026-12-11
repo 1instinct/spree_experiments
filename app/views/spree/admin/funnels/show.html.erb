@@ -1,0 +1,64 @@
+<% content_for :page_title do %>
+  <%= link_to 'Funnels', spree.admin_funnels_url %> /
+  <%= @funnel.name %>
+<% end %>
+
+<% content_for :page_actions do %>
+  <% if can? :update, @funnel %>
+    <% if @funnel.published? %>
+      <%= button_to 'Move back to draft', spree.unpublish_admin_funnel_path(@funnel), class: 'btn btn-outline-secondary' %>
+    <% else %>
+      <%= button_to 'Publish', spree.publish_admin_funnel_path(@funnel), class: 'btn btn-success', disabled: !@check.passed? %>
+    <% end %>
+    <%= button_link_to 'Edit', spree.edit_admin_funnel_path(@funnel), icon: 'edit.svg' %>
+  <% end %>
+<% end %>
+
+<dl class="row">
+  <dt class="col-3">Key</dt><dd class="col-9"><%= @funnel.key %></dd>
+  <dt class="col-3">Status</dt><dd class="col-9"><%= @funnel.status %></dd>
+</dl>
+
+<h5>Before publishing</h5>
+<p class="text-muted">
+  A funnel needs an opt-in step, then a value step, then a clear ask, in that order.
+  This checks that the steps exist and are wired up, not how good they are.
+</p>
+<ul class="list-group mb-4" id="funnel_publish_checklist">
+  <% @check.results.each do |result| %>
+    <li class="list-group-item <%= result.passed ? 'list-group-item-success' : 'list-group-item-warning' %>" data-check="<%= result.key %>" data-passed="<%= result.passed %>">
+      <strong><%= result.label %>:</strong>
+      <%= result.passed ? "Ready (#{result.step.name})." : result.message %>
+    </li>
+  <% end %>
+</ul>
+
+<h5>Steps</h5>
+<% if @funnel.steps.any? %>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Step</th>
+          <th>Role</th>
+          <th>Collects</th>
+          <th>Items</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @funnel.steps.each_with_index do |step, index| %>
+          <tr>
+            <td><%= index + 1 %></td>
+            <td><%= step.name %></td>
+            <td><%= step.role %></td>
+            <td><%= [('email' if step.collects_email), ('phone' if step.collects_phone)].compact.join(', ').presence || '-' %></td>
+            <td><%= step.items.map { |item| "#{item.layer&.name}: #{item.name}" }.join(', ').presence || '-' %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="alert alert-info">No steps yet. Edit the funnel to add them.</div>
+<% end %>

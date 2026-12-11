@@ -11,6 +11,7 @@ module SpreeExperiments
 
       can :manage, Spree::Experiment
       can :manage, Spree::Audience
+      can :manage, [Spree::Funnel, Spree::FunnelItem, Spree::FunnelLayer]
     end
   end
 end

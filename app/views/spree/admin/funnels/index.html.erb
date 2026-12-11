@@ -1,0 +1,48 @@
+<% content_for :page_title do %>
+  Funnels
+<% end %>
+
+<% content_for :page_actions do %>
+  <%= button_link_to 'New Funnel', new_object_url, class: 'btn-success', icon: 'add.svg' %>
+  <%= button_link_to 'Items', spree.admin_funnel_items_path, icon: 'list.svg' %>
+  <%= button_link_to 'Layers', spree.admin_funnel_layers_path, icon: 'list.svg' %>
+<% end if can? :create, Spree::Funnel %>
+
+<% if @funnels.any? %>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Key</th>
+          <th>Status</th>
+          <th>Steps</th>
+          <th>Ready to publish</th>
+          <th class="actions"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @funnels.each do |funnel| %>
+          <tr id="<%= spree_dom_id funnel %>">
+            <td><%= link_to funnel.name, spree.admin_funnel_path(funnel) %></td>
+            <td><%= funnel.key %></td>
+            <td><%= funnel.status %></td>
+            <td><%= funnel.steps.map(&:name).join(' → ') %></td>
+            <td><%= funnel.publish_check.passed? ? 'Yes' : 'No' %></td>
+            <td class="actions">
+              <span class="d-flex justify-content-end">
+                <%= link_to_edit(funnel, no_text: true) if can? :edit, funnel %>
+                <%= link_to_delete(funnel, no_text: true) if can? :destroy, funnel %>
+              </span>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="alert alert-info no-objects-found">
+    No funnels found,
+    <%= link_to('add one', new_object_url) if can? :create, Spree::Funnel %>!
+  </div>
+<% end %>
